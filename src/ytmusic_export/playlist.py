@@ -5,6 +5,10 @@ from dataclasses import dataclass
 from ytmusicapi import YTMusic
 
 
+class PrivatePlaylistError(Exception):
+    """Raised when a playlist is private or otherwise inaccessible without authentication."""
+
+
 @dataclass
 class Track:
     video_id: str
@@ -32,8 +36,17 @@ def fetch_playlist(client: YTMusic, playlist_id: str) -> Playlist:
     """Fetch all tracks from a YouTube Music playlist.
 
     Handles pagination automatically via ytmusicapi's ``limit=None``.
+
+    Raises:
+        PrivatePlaylistError: If the playlist is private or requires authentication.
     """
-    raw = client.get_playlist(playlist_id, limit=None)
+    try:
+        raw = client.get_playlist(playlist_id, limit=None)
+    except KeyError as exc:
+        raise PrivatePlaylistError(
+            f"Playlist {playlist_id!r} is private or inaccessible. "
+            "Authenticate with 'ytmusic-export auth' and retry."
+        ) from exc
     title: str = raw.get("title", playlist_id)
     tracks: list[Track] = []
 

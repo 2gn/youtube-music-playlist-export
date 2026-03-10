@@ -7,7 +7,7 @@ import typer
 
 from ytmusic_export.auth import DEFAULT_AUTH_FILE, get_client, setup_oauth
 from ytmusic_export.exporter import export_m3u
-from ytmusic_export.playlist import fetch_playlist
+from ytmusic_export.playlist import PrivatePlaylistError, fetch_playlist
 
 app = typer.Typer(
     name="ytmusic-export",
@@ -28,6 +28,9 @@ def export(
     typer.echo(f"Fetching playlist {playlist_id!r}…")
     try:
         playlist = fetch_playlist(client, playlist_id)
+    except PrivatePlaylistError as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(1)
     except Exception as exc:
         typer.echo(f"Error fetching playlist: {exc}", err=True)
         raise typer.Exit(1)
